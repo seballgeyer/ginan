@@ -112,7 +112,7 @@ jobs:
     
     - name: Configure CMake
       working-directory: src
-      run: cmake --preset ${{ matrix.preset }}
+      run: cmake --preset ${{ matrix.preset }} -DVCPKG_MANIFEST_INSTALL=OFF
     
     - name: Build
       working-directory: src

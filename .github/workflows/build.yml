@@ -21,7 +21,7 @@ jobs:
             cache-key: vcpkg-linux-v4
             install-deps: |
               sudo apt-get update
-              sudo apt-get install -y build-essential cmake ninja-build curl zip unzip tar pkg-config git
+              sudo apt-get install -y build-essential cmake ninja-build curl zip unzip tar pkg-config git gfortran
             preset: release
             
           - name: macOS ARM64
@@ -73,6 +73,8 @@ jobs:
     - name: Setup vcpkg binary cache
       run: |
         mkdir -p ${{ github.workspace }}/.vcpkg-cache
+        echo "VCPKG_COMMIT=4c5ae6b55f3e3e39d291679f89822f496cf190ee" >> $GITHUB_ENV
+        echo "VCPKG_OVERLAY_PORTS=${{ github.workspace }}/scripts/ci/vcpkg-overlay-ports" >> $GITHUB_ENV
         echo "VCPKG_BINARY_SOURCES=clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite" >> $GITHUB_ENV
         echo "VCPKG_BUILD_TYPE=release" >> $GITHUB_ENV
     
@@ -88,10 +90,13 @@ jobs:
     
     - name: Setup vcpkg
       run: |
-        if [ ! -d "vcpkg" ]; then
-          git clone https://github.com/Microsoft/vcpkg.git
-          ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
+        if [ ! -d "${{ github.workspace }}/vcpkg/.git" ]; then
+          rm -rf "${{ github.workspace }}/vcpkg"
+          git clone https://github.com/Microsoft/vcpkg.git "${{ github.workspace }}/vcpkg"
         fi
+        git -C "${{ github.workspace }}/vcpkg" fetch --depth 1 origin "$VCPKG_COMMIT"
+        git -C "${{ github.workspace }}/vcpkg" checkout --detach "$VCPKG_COMMIT"
+        "${{ github.workspace }}/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
         echo "VCPKG_ROOT=${{ github.workspace }}/vcpkg" >> $GITHUB_ENV
     
     - name: Install vcpkg dependencies
@@ -100,7 +105,7 @@ jobs:
         cd ${{ github.workspace }}
         # Retry logic for transient network failures
         for i in 1 2 3; do
-          ./vcpkg/vcpkg install --triplet ${{ matrix.triplet }} --x-install-root=./vcpkg_installed ${{ matrix.vcpkg-extra-flags }} && break || {
+          ./vcpkg/vcpkg install --triplet ${{ matrix.triplet }} --x-install-root=./vcpkg_installed --overlay-ports="$VCPKG_OVERLAY_PORTS" ${{ matrix.vcpkg-extra-flags }} && break || {
             echo "vcpkg install attempt $i failed, retrying...";
             sleep 10;
           }
@@ -112,7 +117,7 @@ jobs:
     
     - name: Configure CMake
       working-directory: src
-      run: cmake --preset ${{ matrix.preset }}
+      run: cmake --preset ${{ matrix.preset }} -DVCPKG_OVERLAY_PORTS="$VCPKG_OVERLAY_PORTS"
     
     - name: Build
       working-directory: src

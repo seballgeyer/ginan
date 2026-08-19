@@ -86,14 +86,15 @@ jobs:
         restore-keys: |
           ${{ matrix.cache-key }}-
       
+
     - name: Setup vcpkg
       run: |
         if [ ! -d "vcpkg/.git" ]; then
           git clone https://github.com/Microsoft/vcpkg.git vcpkg
         fi
   
-        git -C vcpkg fetch origin d5b6777d666efc1a7f491babfcdab37794c1ae3e
-        git -C vcpkg checkout --detach d5b6777d666efc1a7f491babfcdab37794c1ae3e
+        git -C vcpkg fetch --depth 1 origin tag 2026.06.01
+        git -C vcpkg checkout --detach 2026.06.01
   
         ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
         echo "VCPKG_ROOT=${{ github.workspace }}/vcpkg" >> "$GITHUB_ENV"

@@ -43,11 +43,12 @@ jobs:
             artifact-name: ginan-macos-x64
             build-dir: mac-x64-Release
             install-root: vcpkg_installed/macos-x64
-            cache-key: vcpkg-macos-x64-v5
+            cache-key: vcpkg-macos-x64-v6
             install-deps: |
               brew install cmake ninja pkg-config libomp gcc
               echo "/usr/local/bin" >> $GITHUB_PATH
             preset: macos-x64-release
+            pin-cmake: true
             
           - name: Windows x64 (Cross)
             os: ubuntu-latest
@@ -73,6 +74,13 @@ jobs:
     
     - name: Install system dependencies
       run: ${{ matrix.install-deps }}
+
+    - name: Pin CMake for macOS x64 vcpkg
+      if: matrix.pin-cmake == true
+      run: |
+        python3 -m pip install --user "cmake==3.31.8"
+        echo "$(python3 -m site --user-base)/bin" >> "$GITHUB_PATH"
+        "$(python3 -m site --user-base)/bin/cmake" --version
     
     - name: Setup vcpkg binary cache
       run: |
@@ -110,6 +118,7 @@ jobs:
       run: |
         export VCPKG_BUILD_TYPE=release
         cd ${{ github.workspace }}
+        cmake --version
         # Retry logic for transient network failures
         for i in 1 2 3; do
           if ./vcpkg/vcpkg install \

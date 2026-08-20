@@ -80,7 +80,7 @@ jobs:
       run: |
         python3 -m venv "$RUNNER_TEMP/cmake-venv"
         "$RUNNER_TEMP/cmake-venv/bin/python" -m pip install --upgrade pip
-        "$RUNNER_TEMP/cmake-venv/bin/python" -m pip install "cmake==3.31.8"
+        "$RUNNER_TEMP/cmake-venv/bin/python" -m pip install "cmake==3.31.10"
         echo "$RUNNER_TEMP/cmake-venv/bin" >> "$GITHUB_PATH"
         "$RUNNER_TEMP/cmake-venv/bin/cmake" --version
     

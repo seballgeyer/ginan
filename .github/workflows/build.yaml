@@ -78,9 +78,11 @@ jobs:
     - name: Pin CMake for macOS x64 vcpkg
       if: matrix.pin-cmake == true
       run: |
-        python3 -m pip install --user "cmake==3.31.8"
-        echo "$(python3 -m site --user-base)/bin" >> "$GITHUB_PATH"
-        "$(python3 -m site --user-base)/bin/cmake" --version
+        python3 -m venv "$RUNNER_TEMP/cmake-venv"
+        "$RUNNER_TEMP/cmake-venv/bin/python" -m pip install --upgrade pip
+        "$RUNNER_TEMP/cmake-venv/bin/python" -m pip install "cmake==3.31.8"
+        echo "$RUNNER_TEMP/cmake-venv/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/cmake-venv/bin/cmake" --version
     
     - name: Setup vcpkg binary cache
       run: |
